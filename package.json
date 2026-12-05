@@ -1,12 +1,12 @@
 {
   "name": "w-runqws",
-  "version": "1.0.103",
+  "version": "1.0.104",
   "main": "dist/w-runqws-server.umd.js",
   "dependencies": {
-    "w-converws": "^1.0.105",
+    "w-converws": "^1.0.106",
     "w-orm-mongodb": "^1.2.67",
-    "ws": "^8.23.0",
-    "wsemi": "^1.9.95"
+    "ws": "^8.23.1",
+    "wsemi": "^1.9.102"
   },
   "devDependencies": {
     "w-package-tools": "^1.1.34"
