@@ -1,15 +1,15 @@
 {
   "name": "w-runqws",
-  "version": "1.0.106",
+  "version": "1.0.107",
   "main": "dist/w-runqws-server.umd.js",
   "dependencies": {
-    "w-converws": "^1.0.108",
-    "w-orm-mongodb": "^1.2.69",
+    "w-converws": "^1.0.109",
+    "w-orm-mongodb": "^1.2.70",
     "ws": "^8.23.1",
-    "wsemi": "^1.9.104"
+    "wsemi": "^1.9.106"
   },
   "devDependencies": {
-    "w-package-tools": "^1.1.35"
+    "w-package-tools": "^1.1.36"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
