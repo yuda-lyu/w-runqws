@@ -8,8 +8,28 @@ An operator for websocket in nodejs and browser.
 [![npm download](https://img.shields.io/npm/dm/w-runqws.svg)](https://npmjs.org/package/w-runqws) 
 [![jsdelivr download](https://img.shields.io/jsdelivr/npm/hm/w-runqws.svg)](https://www.jsdelivr.com/package/npm/w-runqws)
 
-## Documentation
-To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-runqws/WRunqwsServer.html).
+## 定位
+經WebSocket派送並以MongoDB保存之任務佇列套件
+
+## 何時用 / 不適用
+- 適用:生產者推送任務,Node.js 或瀏覽器之消費者即時接收並回寫結果
+- 適用:任務與結果存於 MongoDB,供查詢與刪除
+- 適用:消費端以 `takeNumLimit` 限制同時處理之任務數
+- 不適用:單一行程內之佇列與限量,請用 `wsemi` 之 `queue`、`pmQueue`
+- 不適用:只需 WebSocket 呼叫與廣播,請用 `w-converws`
+- 不適用:需獨占分派(同主題之各訂閱者皆會收到),或需逾時重派(`timeExp` 等欄位只儲存、不執行)
+- 不適用:需離線補送(消費者訂閱前推入之任務只存資料庫,不會自動送達,須以 `getQueueByTopic` 等自行取回)
+- 不適用:需要身分驗證之場景(目前版本之 `opt.authenticate` 不會被呼叫,勿對不可信網路開放)
+
+## API 一覽
+<!-- wpt:api:start -->
+
+| 名稱 | 參數 | 說明 |
+| --- | --- | --- |
+| WRunqwsClient | [opt], [opt.url], [opt.token] | 建立WebSocket使用者(Node.js與Browser)端物件 |
+| WRunqwsServer | [opt], [opt.url], [opt.db], [opt.cl], [opt.port], opt.authenticate | 建立WebSocket伺服器 |
+
+<!-- wpt:api:end -->
 
 ## Parts
 `w-runqws` includes 2 parts: 
@@ -540,3 +560,52 @@ wo.on('queueChange', function(topic, id, input, output, state) {
     //console.log('client web: queueChange', topic, id, input, output, state)
 })
 ```
+
+## 用法
+前置條件:本機已啟動 MongoDB(`mongodb://127.0.0.1:27017`)。`import 'w-runqws'` 之預設匯出為伺服端,用戶端請以 `w-runqws/dist/w-runqws-client.umd.js` 匯入。伺服端與用戶端未提供關閉方法,範例以 `process.exit` 結束。
+
+```alias
+import WRunqwsServer from 'w-runqws'
+import WRunqwsClient from 'w-runqws/dist/w-runqws-client.umd.js'
+
+let port = 18763
+let url = `ws://localhost:${port}`
+let topic = 'example|texts'
+
+new WRunqwsServer({ mongoUrl: 'mongodb://127.0.0.1:27017', mongoDb: 'wqws_example', mongoCl: 'queues', port })
+
+let opened = (wo) => new Promise((resolve) => wo.on('openOnce', resolve))
+
+//消費者
+let cm = new WRunqwsClient({ url, takeNumLimit: 1 })
+let pmDone = new Promise((resolve) => {
+    cm.on('queueChange', (t, id, input, output, state, cb) => {
+        if (state === 'ready') {
+            cm.modifyQueue(t, id, input, `done(${input})`, 'finish')
+        }
+        else if (state === 'finish') {
+            resolve({ input, output, state })
+        }
+        cb()
+    })
+})
+
+//生產者
+let pd = new WRunqwsClient({ url })
+
+await Promise.all([opened(cm), opened(pd)])
+await cm.subTopic(topic)
+let r = await pd.pushQueue(topic, '#1')
+if (r !== 'success') {
+    console.log('pushQueue failed', r)
+    process.exit(1)
+}
+console.log(await pmDone)
+// => { input: '#1', output: 'done(#1)', state: 'finish' }
+
+await pd.delQueueByTopic(topic)
+process.exit(0)
+```
+
+## Documentation
+To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-runqws/WRunqwsServer.html).
